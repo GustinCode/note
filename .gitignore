@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+backend/content/notes/*.md
+backend/content/notes/.tmp-*
+backend/content/attachments/*
+!backend/content/notes/.gitkeep
+!backend/content/attachments/.gitkeep
+*.log
+backups/

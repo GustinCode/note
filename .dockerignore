@@ -1,0 +1,15 @@
+.git
+.gitignore
+backups/
+escopo_projeto_workspaces_notas_tarefas.md
+README.md
+docker-compose.yml
+server.sh
+scripts/
+**/node_modules
+**/dist
+**/.env
+backend/content/notes/*.md
+backend/content/notes/.tmp-*
+backend/content/attachments/*
+*.log

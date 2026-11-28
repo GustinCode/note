@@ -1,0 +1,22 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: note-mvp-mongo
+    restart: unless-stopped
+    ports:
+      # Bound to localhost only: MVP has no authentication (Section 21)
+      - "127.0.0.1:27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: note_mvp
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  mongo_data:
+    name: note_mvp_mongo_data

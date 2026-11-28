@@ -54,42 +54,40 @@ npm --prefix backend install
 npm --prefix frontend install
 ```
 
-### 2. Subir MongoDB persistente e configurar ambiente do backend
+### 2. Subir em Servidor ou Rede Local com Docker Compose (Stack Completa)
 
-#### Opção A — MongoDB persistente via Docker Compose (recomendado)
+Para hospedar automaticamente no IP da máquina atual (`0.0.0.0:3001`, acessível na rede Wi-Fi/celular ou em um servidor VPS) mantendo o MongoDB isolado de acessos externos:
 
 ```bash
-docker compose up -d
+# Sobe MongoDB + Aplicação (frontend compilado + API) escutando em 0.0.0.0:3001
+docker compose up -d --build
 ```
 
-O serviço `mongo` (MongoDB 7) fica disponível apenas em `127.0.0.1:27017` com volume persistente (`note_mvp_mongo_data`). Copie `backend/.env.example` para `backend/.env` e confirme:
+- Acesse no próprio computador em `http://localhost:3001` ou em qualquer dispositivo/servidor via `http://<IP_DA_MAQUINA>:3001`.
+- Se estiver atrás de um proxy reverso local (Nginx/Caddy), restrinja o bind externo com `BIND_HOST=127.0.0.1 docker compose up -d`.
+- Para desenvolvimento local apenas com o banco containerizado, rode `docker compose up -d mongo` (o `mongo` escuta apenas em `127.0.0.1:27017` com volume persistente `note_mvp_mongo_data`).
 
-```env
-MONGODB_URI=mongodb://127.0.0.1:27017/note_mvp
-MONGODB_DB_NAME=note_mvp
-MONGODB_USE_MEMORY=false
-```
-
-#### Opção B — Desenvolvimento rápido sem Docker/MongoDB instalado
+#### Desenvolvimento rápido sem Docker/MongoDB instalado
 
 Em `backend/.env`, defina `MONGODB_USE_MEMORY=true` (usa `mongodb-memory-server` apenas em desenvolvimento; os metadados do banco em memória não persistem após encerrar o processo).
 
-### 3. Iniciar o servidor em container Docker (`./server.sh`)
+### 3. Iniciar o servidor em container Docker conectado ao MongoDB local (`./server.sh`)
 
 Se você já possui o **MongoDB instalado e rodando na sua máquina** (`127.0.0.1:27017`) e o **Docker** ativo (`sudo systemctl start docker`), basta executar:
 
 ```bash
-# Constrói a imagem (frontend + backend) e inicia o container conectado ao MongoDB local
+# Constrói a imagem (frontend + backend) e inicia o container escutando em 0.0.0.0:3001 (IP da máquina)
 ./server.sh start
 
 # Outros comandos úteis:
-./server.sh status    # Verifica container, /api/health e /api/diagnostics
-./server.sh logs -f   # Acompanha os logs do servidor
-./server.sh rebuild   # Reconstrói a imagem após alterações no código
-./server.sh stop      # Para e remove o container
+./server.sh status              # Verifica container, /api/health, IP da rede e /api/diagnostics
+./server.sh logs -f             # Acompanha os logs do servidor
+./server.sh rebuild             # Reconstrói a imagem após alterações no código
+./server.sh start --host 127.0.0.1  # Restringe acesso apenas à máquina local (loopback)
+./server.sh stop                # Para e remove o container
 ```
 
-Acesse `http://localhost:3001` (o container serve a interface compilada e a API `/api`, mantendo `backend/content/` montado em `/app/content` fora da pasta pública).
+Acesse `http://localhost:3001` ou `http://<IP_DA_MAQUINA>:3001` no celular/rede local (o container serve a interface compilada e a API `/api`, mantendo `backend/content/` montado em `/app/content` fora da pasta pública).
 
 ### 4. Ou iniciar Backend e Frontend em modo desenvolvimento local (sem Docker)
 

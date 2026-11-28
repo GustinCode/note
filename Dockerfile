@@ -24,13 +24,14 @@ RUN mkdir -p /app/content/notes /app/content/attachments \
   && chmod 777 /app/content /app/content/notes /app/content/attachments
 
 ENV NODE_ENV=production \
-    HOST=127.0.0.1 \
+    HOST=0.0.0.0 \
     PORT=3001 \
     MONGODB_USE_MEMORY=false \
     MONGODB_URI=mongodb://127.0.0.1:27017/note_mvp \
     MONGODB_DB_NAME=note_mvp \
     CONTENT_ROOT=/app/content \
-    FRONTEND_DIST_DIR=/app/public
+    FRONTEND_DIST_DIR=/app/public \
+    CORS_ORIGIN=*
 
 EXPOSE 3001
 

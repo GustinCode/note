@@ -22,7 +22,9 @@ if [[ -f "${BACKEND_DIR}/.env" ]]; then
     val="${val#\"}"
     val="${val%\"}"
     case "${key}" in
+      HOST) HOST="${HOST:-$val}" ;;
       PORT) PORT="${PORT:-$val}" ;;
+      CORS_ORIGIN) CORS_ORIGIN="${CORS_ORIGIN:-$val}" ;;
       MONGODB_URI) MONGODB_URI="${MONGODB_URI:-$val}" ;;
       MONGODB_DB_NAME) MONGODB_DB_NAME="${MONGODB_DB_NAME:-$val}" ;;
       CONTENT_ROOT) CONTENT_ROOT="${CONTENT_ROOT:-$val}" ;;
@@ -36,7 +38,8 @@ if [[ -f "${BACKEND_DIR}/.env" ]]; then
 fi
 
 PORT="${PORT:-3001}"
-HOST="${HOST:-127.0.0.1}"
+HOST="${HOST:-0.0.0.0}"
+CORS_ORIGIN="${CORS_ORIGIN:-*}"
 MONGODB_URI="${MONGODB_URI:-mongodb://127.0.0.1:27017/note_mvp}"
 MONGODB_DB_NAME="${MONGODB_DB_NAME:-note_mvp}"
 RAW_CONTENT_ROOT="${CONTENT_ROOT:-./content}"
@@ -75,6 +78,14 @@ while [[ $# -gt 0 ]]; do
       PORT="$2"
       shift 2
       ;;
+    --host)
+      if [[ $# -lt 2 || -z "$2" ]]; then
+        echo "Erro: --host requer um endereço IP (ex.: 0.0.0.0 ou 127.0.0.1)." >&2
+        exit 1
+      fi
+      HOST="$2"
+      shift 2
+      ;;
     -f|--follow)
       FOLLOW_LOGS=true
       shift
@@ -106,6 +117,7 @@ Comandos:
 Opções:
   --build         Força rebuild da imagem antes de iniciar
   --port <porta>  Porta HTTP do servidor (padrão: ${PORT})
+  --host <ip>     Interface de rede para escutar (padrão: ${HOST})
   -f, --follow    Acompanhar logs em tempo real (usado com 'logs')
 EOF
 }
@@ -162,8 +174,24 @@ stop_container() {
   fi
 }
 
+resolve_probe_host() {
+  if [[ "${HOST}" == "0.0.0.0" || "${HOST}" == "::" ]]; then
+    echo "127.0.0.1"
+  else
+    echo "${HOST}"
+  fi
+}
+
+detect_machine_ip() {
+  if command -v ip >/dev/null 2>&1; then
+    ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") {print $(i+1); exit}}'
+  fi
+}
+
 wait_for_health() {
-  local health_url="http://${HOST}:${PORT}/api/health"
+  local probe_host
+  probe_host="$(resolve_probe_host)"
+  local health_url="http://${probe_host}:${PORT}/api/health"
   echo -n "[Server] Aguardando servidor responder em ${health_url}"
   for _ in $(seq 1 30); do
     if curl -fsS --max-time 2 "${health_url}" >/dev/null 2>&1; then
@@ -213,7 +241,7 @@ start_container() {
     -e MONGODB_DB_NAME="${MONGODB_DB_NAME}" \
     -e CONTENT_ROOT=/app/content \
     -e FRONTEND_DIST_DIR=/app/public \
-    -e CORS_ORIGIN="http://localhost:${PORT},http://127.0.0.1:${PORT},http://localhost:5173" \
+    -e CORS_ORIGIN="${CORS_ORIGIN}" \
     -e RECOVERY_INTERVAL_MS="${RECOVERY_INTERVAL_MS}" \
     -e RECOVERY_MAX_ATTEMPTS="${RECOVERY_MAX_ATTEMPTS}" \
     -e RECOVERY_BASE_DELAY_MS="${RECOVERY_BASE_DELAY_MS}" \
@@ -222,22 +250,34 @@ start_container() {
     "${IMAGE_NAME}" >/dev/null
 
   wait_for_health
+  local machine_ip
+  machine_ip="$(detect_machine_ip || true)"
   echo ""
-  echo "Servidor MVP iniciado em container Docker!"
-  echo "  Aplicação Web : http://localhost:${PORT}"
-  echo "  Health Check  : http://localhost:${PORT}/api/health"
-  echo "  Diagnóstico   : http://localhost:${PORT}/api/diagnostics"
-  echo "  Arquivos .md  : ${RESOLVED_CONTENT_ROOT}/notes"
+  echo "Servidor MVP iniciado em container Docker (escutando em ${HOST}:${PORT})!"
+  echo "  Aplicação Local : http://localhost:${PORT}"
+  if [[ "${HOST}" == "0.0.0.0" && -n "${machine_ip}" ]]; then
+    echo "  Rede / Servidor : http://${machine_ip}:${PORT}"
+  fi
+  echo "  Health Check    : http://localhost:${PORT}/api/health"
+  echo "  Diagnóstico     : http://localhost:${PORT}/api/diagnostics"
+  echo "  Arquivos .md    : ${RESOLVED_CONTENT_ROOT}/notes"
 }
 
 show_status() {
   require_docker
+  local probe_host
+  probe_host="$(resolve_probe_host)"
+  local machine_ip
+  machine_ip="$(detect_machine_ip || true)"
   if docker ps --format '{{.Names}}' | grep -qx "${CONTAINER_NAME}"; then
     docker ps --filter "name=^/${CONTAINER_NAME}$" --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}'
     echo ""
-    if curl -fsS --max-time 3 "http://${HOST}:${PORT}/api/health" >/dev/null 2>&1; then
+    if curl -fsS --max-time 3 "http://${probe_host}:${PORT}/api/health" >/dev/null 2>&1; then
       echo "API Health : OK (http://localhost:${PORT}/api/health)"
-      DIAG_JSON="$(curl -fsS --max-time 3 "http://${HOST}:${PORT}/api/diagnostics" 2>/dev/null || true)"
+      if [[ "${HOST}" == "0.0.0.0" && -n "${machine_ip}" ]]; then
+        echo "Rede / IP  : http://${machine_ip}:${PORT}"
+      fi
+      DIAG_JSON="$(curl -fsS --max-time 3 "http://${probe_host}:${PORT}/api/diagnostics" 2>/dev/null || true)"
       if [[ -n "${DIAG_JSON}" ]]; then
         node -e "
           const d = JSON.parse(process.argv[1]).data || {};
@@ -245,7 +285,7 @@ show_status() {
         " "${DIAG_JSON}"
       fi
     else
-      echo "API Health : INACESSÍVEL em http://${HOST}:${PORT}/api/health"
+      echo "API Health : INACESSÍVEL em http://${probe_host}:${PORT}/api/health"
     fi
   else
     echo "Container '${CONTAINER_NAME}' não está rodando."

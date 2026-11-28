@@ -114,12 +114,37 @@ export function buildContainer({ db, config, logger, overrides = {} }) {
 export function createApp({ container, config }) {
   const app = express();
 
-  app.use(
-    cors({
-      origin: config.corsOrigin === '*' ? true : config.corsOrigin.split(',').map((s) => s.trim()),
+  const allowedOrigins =
+    config.corsOrigin === '*'
+      ? null
+      : config.corsOrigin
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+  app.use((req, res, next) => {
+    const corsMiddleware = cors({
+      origin(origin, callback) {
+        if (!origin || !allowedOrigins) {
+          return callback(null, true);
+        }
+        if (allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        // Always permit same-origin requests when hosting frontend + API on any machine IP/domain
+        try {
+          if (req.headers.host && new URL(origin).host === req.headers.host) {
+            return callback(null, true);
+          }
+        } catch {
+          // ignore malformed Origin header
+        }
+        return callback(null, false);
+      },
       credentials: false
-    })
-  );
+    });
+    return corsMiddleware(req, res, next);
+  });
   app.use(express.json({ limit: '5mb' }));
   app.use(sessionMiddleware);
 

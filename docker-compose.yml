@@ -4,10 +4,10 @@ services:
     container_name: note-mvp-mongo
     restart: unless-stopped
     ports:
-      # Bound to localhost only: MVP has no authentication (Section 21)
+      # Bound to localhost only on the host (never exposed to external networks)
       - "127.0.0.1:27017:27017"
     environment:
-      MONGO_INITDB_DATABASE: note_mvp
+      MONGO_INITDB_DATABASE: ${MONGODB_DB_NAME:-note_mvp}
     volumes:
       - mongo_data:/data/db
     healthcheck:
@@ -16,6 +16,38 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: note-mvp-server:latest
+    container_name: note-mvp-app
+    restart: unless-stopped
+    ports:
+      # Binds to 0.0.0.0 (all IPs of the current machine/server) by default.
+      # Set BIND_HOST=127.0.0.1 if placing behind a local reverse proxy (Nginx/Caddy).
+      - "${BIND_HOST:-0.0.0.0}:${PORT:-3001}:3001"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3001
+      MONGODB_USE_MEMORY: "false"
+      MONGODB_URI: mongodb://mongo:27017/${MONGODB_DB_NAME:-note_mvp}
+      MONGODB_DB_NAME: ${MONGODB_DB_NAME:-note_mvp}
+      CONTENT_ROOT: /app/content
+      FRONTEND_DIST_DIR: /app/public
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      RECOVERY_INTERVAL_MS: ${RECOVERY_INTERVAL_MS:-15000}
+      RECOVERY_MAX_ATTEMPTS: ${RECOVERY_MAX_ATTEMPTS:-5}
+      RECOVERY_BASE_DELAY_MS: ${RECOVERY_BASE_DELAY_MS:-1000}
+      RECOVERY_STALE_OP_MS: ${RECOVERY_STALE_OP_MS:-60000}
+      EDITING_LOCK_TTL_MS: ${EDITING_LOCK_TTL_MS:-60000}
+    volumes:
+      - ./backend/content:/app/content
+    depends_on:
+      mongo:
+        condition: service_healthy
 
 volumes:
   mongo_data:

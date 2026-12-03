@@ -5,10 +5,12 @@ import {
   DEFAULT_WORKSPACE_NAME,
   WORKSPACE_STATUS
 } from '../models/constants.js';
+import { MARKDOWN_TRANSCRIBER_DEFINITION } from './moduleService.js';
 
 export function createBootstrapService({
   userRepository,
   workspaceRepository,
+  moduleRepository,
   storageService,
   logger
 }) {
@@ -38,6 +40,13 @@ export function createBootstrapService({
         logger?.info('Created initial default workspace', {
           workspace_id: defaultWorkspace._id.toHexString(),
           owner_user_id: DEFAULT_USER_ID
+        });
+      }
+
+      if (moduleRepository) {
+        await moduleRepository.upsertBuiltInModule({
+          ...MARKDOWN_TRANSCRIBER_DEFINITION,
+          now
         });
       }
 

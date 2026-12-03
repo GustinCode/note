@@ -4,6 +4,7 @@ import { AppError, ERROR_CODES } from '../errors/AppError.js';
 import {
   FORBIDDEN_CLIENT_STORAGE_FIELDS,
   LIST_KIND,
+  MODULE_STATUS,
   RECORD_STATUS,
   RECORD_TYPE
 } from './constants.js';
@@ -170,4 +171,28 @@ export const moveRecordSchema = z.object({
 
 export const deleteRecordSchema = z.object({
   confirm: z.boolean().optional()
+});
+
+export const updateModuleSchema = z.object({
+  status: z.enum([MODULE_STATUS.ENABLED, MODULE_STATUS.DISABLED])
+});
+
+export const previewMarkdownImportSchema = z.object({
+  file_name: z
+    .string({ required_error: 'File name must be a string' })
+    .trim()
+    .min(1, 'File name cannot be empty')
+    .max(255, 'File name maximum length is 255 characters'),
+  content: z.string({ required_error: 'Markdown content must be a string' })
+});
+
+export const importMarkdownSchema = z.object({
+  workspace_id: z.string(),
+  note_list_id: z.string().nullable().optional(),
+  file_name: z
+    .string({ required_error: 'File name must be a string' })
+    .trim()
+    .min(1, 'File name cannot be empty')
+    .max(255, 'File name maximum length is 255 characters'),
+  content: z.string({ required_error: 'Markdown content must be a string' })
 });

@@ -557,7 +557,8 @@ export function Sidebar({
   onReopenTaskList,
   onRequestDeleteList,
   diagnosticsHealthy,
-  onOpenDiagnostics
+  onOpenDiagnostics,
+  onOpenAddons
 }) {
   const currentWorkspace = workspaces.find((w) => w._id === selectedWorkspaceId) || null;
   const canCreateLists = currentWorkspace?.status === 'active';
@@ -667,6 +668,17 @@ export function Sidebar({
                 active={selectedView?.kind === 'archived_all'}
                 onClick={() => onSelectView({ kind: 'archived_all' })}
               />
+              {onOpenAddons && (
+                <QuickNavItem
+                  icon="puzzle"
+                  label="Add-ons · Importar .md"
+                  active={false}
+                  onClick={() => {
+                    onCloseMobile?.();
+                    onOpenAddons();
+                  }}
+                />
+              )}
             </div>
 
             <ListSection

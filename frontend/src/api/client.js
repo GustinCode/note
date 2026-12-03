@@ -31,6 +31,8 @@ const ERROR_MESSAGES_PT = {
   WORKSPACE_NOT_FOUND: 'Workspace não encontrado.',
   LIST_NOT_FOUND: 'Lista não encontrada.',
   RECORD_NOT_FOUND: 'Registro não encontrado.',
+  MODULE_NOT_FOUND: 'Módulo ou add-on não encontrado.',
+  MODULE_DISABLED: 'Este módulo está desativado. Ative-o no painel de Add-ons para utilizá-lo.',
   INVALID_STATE_FOR_TYPE: 'Estado incompatível com o tipo do registro (notas não podem ser concluídas).',
   INVALID_STATE_TRANSITION: 'Operação não permitida no estado atual do item.',
   WORKSPACE_ARCHIVED: 'Workspace arquivado não aceita novas listas ou registros.',
@@ -186,5 +188,22 @@ export const api = {
   listOperations: (status) =>
     request(`/diagnostics/operations${status ? `?status=${encodeURIComponent(status)}` : ''}`),
   runRecovery: () => request('/diagnostics/recover', { method: 'POST' }),
-  retryOperation: (id) => request(`/diagnostics/operations/${id}/retry`, { method: 'POST' })
+  retryOperation: (id) => request(`/diagnostics/operations/${id}/retry`, { method: 'POST' }),
+
+  // Add-ons & Modules
+  listModules: () => request('/modules'),
+  getModule: (slug) => request(`/modules/${encodeURIComponent(slug)}`),
+  updateModuleStatus: (slug, status) =>
+    request(`/modules/${encodeURIComponent(slug)}`, { method: 'PATCH', body: { status } }),
+  previewMarkdownImport: ({ file_name, content }) =>
+    request('/modules/markdown-transcriber/preview', {
+      method: 'POST',
+      body: { file_name, content }
+    }),
+  importMarkdownFile: (payload, idempotencyKey = generateIdempotencyKey()) =>
+    request('/modules/markdown-transcriber/import', {
+      method: 'POST',
+      body: payload,
+      idempotencyKey
+    })
 };

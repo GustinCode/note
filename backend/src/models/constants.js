@@ -8,7 +8,17 @@ export const COLLECTIONS = Object.freeze({
   NOTE_LISTS: 'note_lists',
   TASK_LISTS: 'task_lists',
   NOTES: 'notes',
-  FILE_OPERATIONS: 'file_operations'
+  FILE_OPERATIONS: 'file_operations',
+  MODULES: 'modules'
+});
+
+export const MODULE_STATUS = Object.freeze({
+  ENABLED: 'enabled',
+  DISABLED: 'disabled'
+});
+
+export const BUILT_IN_MODULES = Object.freeze({
+  MARKDOWN_TRANSCRIBER: 'markdown-transcriber'
 });
 
 export const WORKSPACE_STATUS = Object.freeze({

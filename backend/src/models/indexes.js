@@ -38,6 +38,11 @@ export async function ensureIndexes(db) {
       { key: { status: 1, next_retry_at: 1 }, name: 'idx_file_ops_status_next_retry' },
       { key: { record_id: 1, status: 1 }, name: 'idx_file_ops_record_status' },
       { key: { workspace_id: 1, status: 1 }, name: 'idx_file_ops_workspace_status' }
+    ]),
+
+    // modules (add-ons & integrations registry)
+    db.collection(COLLECTIONS.MODULES).createIndexes([
+      { key: { slug: 1 }, unique: true, name: 'uniq_modules_slug' }
     ])
   ]);
 }

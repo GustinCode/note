@@ -123,6 +123,7 @@ npm --prefix frontend run build
 - **Workspaces:** `GET/POST /api/workspaces`, `GET/PATCH/DELETE /api/workspaces/:id`, `POST /api/workspaces/:id/archive`, `POST /api/workspaces/:id/restore`, `GET /api/workspaces/:id/delete-impact`
 - **Listas (`kind` = `note` | `task`):** `GET/POST /api/lists/:kind`, `POST /api/lists/:kind/reorder`, `PATCH/DELETE /api/lists/:kind/:id`, `POST /api/lists/:kind/:id/archive`, `POST /api/lists/:kind/:id/restore`, `POST /api/lists/task/:id/reopen`, `GET /api/lists/:kind/:id/delete-impact`
 - **Notas e Tarefas:** `GET/POST /api/notes`, `GET/PATCH/DELETE /api/notes/:id`, `POST /api/notes/:id/archive`, `POST /api/notes/:id/restore`, `POST /api/notes/:id/convert`, `POST /api/notes/:id/move`, `POST/DELETE /api/notes/:id/lock`
+- **Módulos e Add-ons:** `GET /api/modules`, `GET/PATCH /api/modules/:slug`, `POST /api/modules/markdown-transcriber/preview`, `POST /api/modules/markdown-transcriber/import`
 - **Diagnóstico e Recuperação:** `GET /api/diagnostics`, `GET /api/diagnostics/operations`, `POST /api/diagnostics/recover`, `POST /api/diagnostics/operations/:id/retry`
 
 Cabeçalhos suportados:

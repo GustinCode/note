@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api/client.js';
+import { AddonsModal } from './components/AddonsModal.jsx';
 import { ConfirmDeleteModal } from './components/ConfirmDeleteModal.jsx';
 import { DiagnosticsModal } from './components/DiagnosticsModal.jsx';
 import { EditorPanel } from './components/EditorPanel.jsx';
@@ -33,6 +34,7 @@ export default function App() {
 
   const [deleteModal, setDeleteModal] = useState(null);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const [addonsOpen, setAddonsOpen] = useState(false);
   const [diagnosticsHealthy, setDiagnosticsHealthy] = useState(null);
   const [toasts, setToasts] = useState([]);
 
@@ -200,6 +202,7 @@ export default function App() {
         !e.defaultPrevented &&
         !deleteModal &&
         !diagnosticsOpen &&
+        !addonsOpen &&
         !createModalOpen &&
         !selectedRecordDetail
       ) {
@@ -215,6 +218,7 @@ export default function App() {
     mobileNavOpen,
     deleteModal,
     diagnosticsOpen,
+    addonsOpen,
     createModalOpen,
     selectedRecordDetail
   ]);
@@ -597,6 +601,47 @@ export default function App() {
     await handleArchiveRecord(recordId);
   }
 
+  async function handleImportMarkdown(payload) {
+    try {
+      const result = await api.importMarkdownFile(payload);
+      if (statusFilter === 'archived') {
+        setStatusFilter('active');
+      }
+      await loadListsForWorkspace(selectedWorkspaceId);
+
+      let nextView = selectedView;
+      if (result?.main_note) {
+        nextView = result.main_note.list_id
+          ? { kind: 'note', _id: result.main_note.list_id }
+          : DEFAULT_VIEW;
+      } else if (result?.task_list) {
+        nextView = { kind: 'task', _id: result.task_list._id };
+      }
+
+      setSelectedView(nextView);
+      await loadRecordsForView(selectedWorkspaceId, nextView);
+
+      const parts = [];
+      if (result?.summary?.note_created) {
+        parts.push('1 nota principal');
+      }
+      if (result?.summary?.tasks_created_count > 0) {
+        const count = result.summary.tasks_created_count;
+        parts.push(
+          `${count} ${count === 1 ? 'tarefa' : 'tarefas'} na lista "${result.base_name}"`
+        );
+      }
+      notify(
+        `Arquivo "${result?.source_file_name || payload.file_name}" transcrito: ${parts.join(' e ')}.`,
+        'success'
+      );
+      return true;
+    } catch (err) {
+      handleApiError(err);
+      return false;
+    }
+  }
+
   return (
     <>
       <div
@@ -651,6 +696,10 @@ export default function App() {
             setMobileNavOpen(false);
             setDiagnosticsOpen(true);
           }}
+          onOpenAddons={() => {
+            setMobileNavOpen(false);
+            setAddonsOpen(true);
+          }}
         />
 
         <div className="app-main">
@@ -666,6 +715,10 @@ export default function App() {
               onQuickCreate={() => {
                 setMobileNavOpen(false);
                 setCreateModalOpen(true);
+              }}
+              onOpenAddons={() => {
+                setMobileNavOpen(false);
+                setAddonsOpen(true);
               }}
               diagnosticsHealthy={diagnosticsHealthy}
               onOpenDiagnostics={() => {
@@ -697,6 +750,7 @@ export default function App() {
             onRestoreList={handleRestoreList}
             onRequestDeleteList={handleRequestDeleteList}
             onRestoreWorkspace={handleRestoreWorkspace}
+            onOpenAddons={() => setAddonsOpen(true)}
           />
         </div>
       </div>
@@ -707,7 +761,7 @@ export default function App() {
         workspaces={workspaces}
         noteLists={noteLists}
         taskLists={taskLists}
-        disableEscapeClose={Boolean(deleteModal || diagnosticsOpen)}
+        disableEscapeClose={Boolean(deleteModal || diagnosticsOpen || addonsOpen)}
         onClose={handleCloseEditor}
         onSave={handleSaveRecord}
         onToggleTaskStatus={handleToggleTaskStatus}
@@ -740,6 +794,21 @@ export default function App() {
           loadRecordsForView(selectedWorkspaceId, selectedView);
           loadDiagnosticsBadge();
         }}
+      />
+
+      <AddonsModal
+        open={addonsOpen}
+        workspace={currentWorkspace}
+        noteLists={noteLists}
+        defaultNoteListId={
+          selectedView?.kind === 'note' && currentListObj?.status === 'active'
+            ? currentListObj._id
+            : ''
+        }
+        onClose={() => setAddonsOpen(false)}
+        onImport={handleImportMarkdown}
+        onNotify={notify}
+        onRestoreWorkspace={handleRestoreWorkspace}
       />
 
       <ToastStack

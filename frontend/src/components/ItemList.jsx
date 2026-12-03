@@ -27,7 +27,8 @@ export function ItemList({
   onArchiveList,
   onRestoreList,
   onRequestDeleteList,
-  onRestoreWorkspace
+  onRestoreWorkspace,
+  onOpenAddons
 }) {
   const [query, setQuery] = useState('');
   const [sortOrder, setSortOrder] = useState('updated_desc');
@@ -278,16 +279,27 @@ export function ItemList({
             </div>
           </div>
 
-          {canCreate && !isMobile && (
+          {!isMobile && (canCreate || (!isWorkspaceArchived && onOpenAddons)) && (
             <div className="board-primary-cta">
-              <button
-                type="button"
-                className="primary"
-                title={`Nova ${itemSingular} (N)`}
-                onClick={() => setCreateOpen(true)}
-              >
-                <Icon name="plus" size={16} /> {isTaskView ? 'Nova tarefa' : 'Nova nota'}
-              </button>
+              {!isWorkspaceArchived && onOpenAddons && (
+                <button
+                  type="button"
+                  title="Importar e transcrever arquivo Markdown (.md)"
+                  onClick={onOpenAddons}
+                >
+                  <Icon name="upload" size={15} /> Importar .md
+                </button>
+              )}
+              {canCreate && (
+                <button
+                  type="button"
+                  className="primary"
+                  title={`Nova ${itemSingular} (N)`}
+                  onClick={() => setCreateOpen(true)}
+                >
+                  <Icon name="plus" size={16} /> {isTaskView ? 'Nova tarefa' : 'Nova nota'}
+                </button>
+              )}
             </div>
           )}
         </div>

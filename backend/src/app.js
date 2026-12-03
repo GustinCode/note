@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createDiagnosticsController } from './controllers/diagnosticsController.js';
 import { createListController } from './controllers/listController.js';
+import { createModuleController } from './controllers/moduleController.js';
 import { createNoteController } from './controllers/noteController.js';
 import { createWorkspaceController } from './controllers/workspaceController.js';
 import { AppError, ERROR_CODES } from './errors/AppError.js';
@@ -11,6 +12,7 @@ import { createErrorMiddleware } from './middleware/errorMiddleware.js';
 import { sessionMiddleware } from './middleware/sessionMiddleware.js';
 import { createFileOperationRepository } from './repositories/fileOperationRepository.js';
 import { createListRepository } from './repositories/listRepository.js';
+import { createModuleRepository } from './repositories/moduleRepository.js';
 import { createNoteRepository } from './repositories/noteRepository.js';
 import { createUserRepository } from './repositories/userRepository.js';
 import { createWorkspaceRepository } from './repositories/workspaceRepository.js';
@@ -18,6 +20,7 @@ import { createApiRouter } from './routes/index.js';
 import { createBootstrapService } from './services/bootstrapService.js';
 import { createListService } from './services/listService.js';
 import { createLogger } from './services/logger.js';
+import { createModuleService } from './services/moduleService.js';
 import { createNoteService } from './services/noteService.js';
 import { createRecoveryService } from './services/recoveryService.js';
 import { createLocalStorageService } from './services/storageService.js';
@@ -32,7 +35,8 @@ export function buildContainer({ db, config, logger, overrides = {} }) {
     listRepository: overrides.listRepository ?? createListRepository(db),
     noteRepository: overrides.noteRepository ?? createNoteRepository(db),
     fileOperationRepository:
-      overrides.fileOperationRepository ?? createFileOperationRepository(db)
+      overrides.fileOperationRepository ?? createFileOperationRepository(db),
+    moduleRepository: overrides.moduleRepository ?? createModuleRepository(db)
   };
 
   const storageService =
@@ -45,6 +49,7 @@ export function buildContainer({ db, config, logger, overrides = {} }) {
   const bootstrapService = createBootstrapService({
     userRepository: repositories.userRepository,
     workspaceRepository: repositories.workspaceRepository,
+    moduleRepository: repositories.moduleRepository,
     storageService,
     logger: log
   });
@@ -89,11 +94,21 @@ export function buildContainer({ db, config, logger, overrides = {} }) {
     logger: log
   });
 
+  const moduleService = createModuleService({
+    userRepository: repositories.userRepository,
+    moduleRepository: repositories.moduleRepository,
+    listRepository: repositories.listRepository,
+    noteRepository: repositories.noteRepository,
+    listService,
+    noteService
+  });
+
   const controllers = {
     workspaceController: createWorkspaceController(workspaceService),
     listController: createListController(listService),
     noteController: createNoteController(noteService),
-    diagnosticsController: createDiagnosticsController(recoveryService)
+    diagnosticsController: createDiagnosticsController(recoveryService),
+    moduleController: createModuleController(moduleService)
   };
 
   return {
@@ -105,7 +120,8 @@ export function buildContainer({ db, config, logger, overrides = {} }) {
       workspaceService,
       listService,
       noteService,
-      recoveryService
+      recoveryService,
+      moduleService
     },
     controllers
   };

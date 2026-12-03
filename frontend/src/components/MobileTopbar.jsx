@@ -11,6 +11,7 @@ export function MobileTopbar({
   list,
   canCreate,
   onQuickCreate,
+  onOpenAddons,
   diagnosticsHealthy,
   onOpenDiagnostics
 }) {
@@ -68,6 +69,18 @@ export function MobileTopbar({
             onClick={onOpenDiagnostics}
           >
             <Icon name="alert" size={18} />
+          </button>
+        )}
+
+        {workspace && workspace.status === 'active' && onOpenAddons && (
+          <button
+            type="button"
+            className="icon-btn mobile-addon-btn"
+            aria-label="Importar arquivo .md"
+            title="Add-ons · Importar .md"
+            onClick={onOpenAddons}
+          >
+            <Icon name="upload" size={18} />
           </button>
         )}
 

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { createDiagnosticsRoutes } from './diagnosticsRoutes.js';
 import { createListRoutes } from './listRoutes.js';
+import { createModuleRoutes } from './moduleRoutes.js';
 import { createNoteRoutes } from './noteRoutes.js';
 import { createWorkspaceRoutes } from './workspaceRoutes.js';
 
@@ -20,6 +21,9 @@ export function createApiRouter(controllers) {
   router.use('/lists', createListRoutes(controllers.listController));
   router.use('/notes', createNoteRoutes(controllers.noteController));
   router.use('/diagnostics', createDiagnosticsRoutes(controllers.diagnosticsController));
+  if (controllers.moduleController) {
+    router.use('/modules', createModuleRoutes(controllers.moduleController));
+  }
 
   return router;
 }
